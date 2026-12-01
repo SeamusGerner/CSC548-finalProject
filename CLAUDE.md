@@ -13,21 +13,30 @@ Fall 2026, by Seamus Gerner and Jake Lee.
 - React Native + Expo SDK 58, TypeScript (strict), Expo Router (file-based routing)
 - Supabase (`@supabase/supabase-js`): email auth, PostgreSQL, Row Level Security;
   sessions persisted with AsyncStorage
+- `react-native-svg` for the progress chart (hand-rolled, no chart library)
 - Jest via the `jest-expo` preset
-- Exercise library seeded from the open-source wger database (planned)
+- Exercise library: 22 seeded exercises; wger import planned (may be cut)
 
 ## Folder Structure
 
 ```
 app/                   # Expo Router routes (entry: "expo-router/entry")
-  _layout.tsx          # AuthProvider + Stack.Protected: auth group when signed out, tabs when signed in
+  _layout.tsx          # AuthProvider + UnitProvider + Stack.Protected (auth vs tabs)
   (auth)/              # sign-in, sign-up
-  (tabs)/              # (splits) stack, log, history; headers have Sign Out
+  (tabs)/              # 4 tabs; stack headers have Sign Out
     (splits)/          # index (split list) -> split/[splitId] -> day/[dayId]
+    log/               # index (start/resume) -> session/[workoutId] (logger)
+    history/           # index -> past/[workoutId] -> edit/[workoutId] (logger);
+                       # exercise/[exerciseId] (progress chart)
+    settings.tsx       # lb/kg unit, account, sign out
 src/screens/           # screen components; route files just re-export these
-src/components/        # reusable UI (Button, TextField, SmallButton, ExercisePicker, ...)
-src/lib/               # supabase.ts (client), auth.tsx (useAuth), splits.ts (queries),
-                       # pure logic: validation.ts, ordering.ts (+ *.test.ts)
+src/components/        # reusable UI (Button, ExercisePicker, ExerciseLogCard, SetSummary,
+                       # RestTimer, ProgressChart, ...)
+src/lib/               # supabase.ts, db.ts (unwrap/check/currentUserId), auth.tsx,
+                       # unit.tsx (useUnit), activeWorkout.ts (AsyncStorage)
+                       # queries: splits.ts, workouts.ts, profile.ts
+                       # pure logic (+ *.test.ts): validation, ordering, workoutLogic,
+                       # progress (e1RM, PRs, chart series), restTimer, units
 src/types/index.ts     # data model types mirroring supabase/schema.sql
 supabase/schema.sql    # full schema: tables, indexes, RLS, sign-up profile trigger
 supabase/migrations/   # incremental SQL for the live DB (YYYYMMDD_name.sql)
@@ -100,6 +109,13 @@ ordering constraints are deferrable so swapped values don't conflict mid-stateme
 
 ## Gotchas
 
+- Log and History are plain folders, not `(groups)`: several groups with an
+  `index` would all map to `/`. Route paths must stay unique across tabs.
+- Supabase's untyped client infers many-to-one joins as arrays; cast through
+  `unknown` (see `listExerciseHistory`).
+- The in-progress workout id lives in AsyncStorage (per device), cleared on sign out,
+  finish, or discard.
+
 - TypeScript 6 doesn't auto-include `@types/*`; tsconfig lists `"types": ["jest"]`.
 - `react-dom` is pinned to match `react` (19.3.0) to avoid an ERESOLVE conflict from
   Expo Router's web deps. Use `npx expo install` rather than `npm install <pkg>`.
@@ -109,18 +125,26 @@ ordering constraints are deferrable so swapped values don't conflict mid-stateme
 Lifting only. No social feeds, sharing, followers, or cardio/run/step tracking.
 Prefer fewer, polished features over breadth.
 
-## Current Status (Nov 11, 2026)
+## Current Status (Nov 30, 2026)
 
-Branch `feature/auth-and-split-builder` (Sprint 1 catch-up, not merged yet):
-- Done, tested in Expo Go on Android: Expo Router nav, Supabase client,
-  email/password sign up / sign in / sign out, profile trigger.
-- Done, not yet tested on device: split builder (create/rename/delete splits;
-  add/rename/reorder/delete days; add/remove/reorder exercises with target sets × reps),
-  `split_day_exercises` table + migration, exercise seed.
-- Supabase project is set up and `schema.sql` (with trigger) has been run. The
-  `20261111_split_day_exercises.sql` migration and `seed.sql` still need to be run.
-- Next: on-device test of the split builder, then push + PR for Seamus to review.
-- Not started: workout logger, rest timer, history, charts, PR detection, wger import.
+`main` has auth + split builder (merged Nov 11). Live DB is fully migrated and seeded.
+
+Branch `feature/logger-history-progress` (pushed, PR pending review):
+- Workout logger: start from a split day or empty; add/edit/delete sets (weight, reps,
+  RPE); extra exercises; notes; finish/discard; resume an in-progress workout.
+- History list + workout detail (edit reuses the logger, delete).
+- Estimated 1RM (Epley) per set; weight and e1RM PR badges vs. earlier workouts.
+- Rest timer (presets, ±15s, vibrates; foreground only, no background notification).
+- lb/kg setting in a Settings tab; weights stored in lb.
+- Exercise progress screen: stat tiles, e1RM line chart, best set per day.
+- Verified: typecheck, 94 Jest tests, Android bundle (`npx expo export`).
+  **Nothing on this branch has been tested on a device yet** (no phone available).
+
+Next:
+- On-device test (split builder + everything above), fix bugs, merge.
+- Sprint 4 polish: empty/loading/error states, demo data, README screenshots.
+- Optional / likely cut: wger import.
+- Known nit: `npx expo install --check` wants `jest-expo` ~58.0.16.
 
 ## Before Final Submission
 
