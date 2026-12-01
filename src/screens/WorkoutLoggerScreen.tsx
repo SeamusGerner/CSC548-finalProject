@@ -5,10 +5,12 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 're
 import Button from '../components/Button';
 import ExerciseLogCard from '../components/ExerciseLogCard';
 import ExercisePicker from '../components/ExercisePicker';
+import RestTimer from '../components/RestTimer';
 import TextField from '../components/TextField';
 import { clearActiveWorkoutId, getActiveWorkoutId } from '../lib/activeWorkout';
 import { errorMessage } from '../lib/errors';
 import { findPersonalRecords, type DatedSet } from '../lib/progress';
+import { adjustEndTime, DEFAULT_REST_SECONDS } from '../lib/restTimer';
 import { listPlannedExercises, type PlannedExercise } from '../lib/splits';
 import type { SetInput } from '../lib/validation';
 import {
@@ -43,6 +45,8 @@ export default function WorkoutLoggerScreen() {
   const [history, setHistory] = useState<DatedSet[]>([]);
   const [notes, setNotes] = useState('');
   const [isActive, setIsActive] = useState(false);
+  const [restSeconds, setRestSeconds] = useState(DEFAULT_REST_SECONDS);
+  const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -131,6 +135,7 @@ export default function WorkoutLoggerScreen() {
     run(async () => {
       const saved = await addSet(workoutId, exercise.id, nextSetNo(sets, exercise.id), input);
       setSets((current) => [...current, saved]);
+      if (isActive) setRestEndsAt(Date.now() + restSeconds * 1000);
     });
   }
 
@@ -184,58 +189,82 @@ export default function WorkoutLoggerScreen() {
   const plannedById = new Map(planned.map((p) => [p.exercise_id, p]));
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <>
       <Stack.Screen options={{ title }} />
+      {/* The rest timer (in-progress workouts only) is the first child so it sticks
+          to the top while scrolling. */}
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        stickyHeaderIndices={isActive ? [0] : undefined}
+      >
+        {isActive && (
+          <View style={styles.timer}>
+            <RestTimer
+              endsAt={restEndsAt}
+              duration={restSeconds}
+              onChangeDuration={setRestSeconds}
+              onStart={() => setRestEndsAt(Date.now() + restSeconds * 1000)}
+              onAdjust={(delta) =>
+                setRestEndsAt((endsAt) =>
+                  endsAt === null ? null : adjustEndTime(endsAt, delta, Date.now()),
+                )
+              }
+              onStop={() => setRestEndsAt(null)}
+            />
+          </View>
+        )}
 
-      {error && <Text style={styles.error}>{error}</Text>}
-      {workout && <Text style={styles.date}>{formatWorkoutDate(workout.date)}</Text>}
+        {error && <Text style={styles.error}>{error}</Text>}
+        {workout && <Text style={styles.date}>{formatWorkoutDate(workout.date)}</Text>}
 
-      {exercises.length === 0 && (
-        <Text style={styles.empty}>No exercises yet. Add one to start logging sets.</Text>
-      )}
-      {exercises.map((exercise) => {
-        const plan = plannedById.get(exercise.id);
-        return (
-          <ExerciseLogCard
-            key={exercise.id}
-            exercise={exercise}
-            target={plan ? { sets: plan.target_sets, reps: plan.target_reps } : null}
-            sets={setsByExercise.get(exercise.id) ?? []}
-            records={records}
-            disabled={busy}
-            onSave={(input, editing) => handleSaveSet(exercise, input, editing)}
-            onDelete={handleDeleteSet}
-            onInvalid={setError}
-          />
-        );
-      })}
+        {exercises.length === 0 && (
+          <Text style={styles.empty}>No exercises yet. Add one to start logging sets.</Text>
+        )}
+        {exercises.map((exercise) => {
+          const plan = plannedById.get(exercise.id);
+          return (
+            <ExerciseLogCard
+              key={exercise.id}
+              exercise={exercise}
+              target={plan ? { sets: plan.target_sets, reps: plan.target_reps } : null}
+              sets={setsByExercise.get(exercise.id) ?? []}
+              records={records}
+              disabled={busy}
+              onSave={(input, editing) => handleSaveSet(exercise, input, editing)}
+              onDelete={handleDeleteSet}
+              onInvalid={setError}
+            />
+          );
+        })}
 
-      <Button title="Add Exercise" variant="secondary" onPress={() => setPickerOpen(true)} />
+        <Button title="Add Exercise" variant="secondary" onPress={() => setPickerOpen(true)} />
 
-      <TextField
-        label="Notes"
-        value={notes}
-        onChangeText={setNotes}
-        onEndEditing={() => run(saveNotes)}
-        placeholder="How did it go?"
-        multiline
-        style={styles.notes}
-      />
+        <TextField
+          label="Notes"
+          value={notes}
+          onChangeText={setNotes}
+          onEndEditing={() => run(saveNotes)}
+          placeholder="How did it go?"
+          multiline
+          style={styles.notes}
+        />
 
-      <Button title={isActive ? 'Finish Workout' : 'Done'} onPress={handleFinish} loading={busy} />
-      {isActive && (
-        <View style={styles.danger}>
-          <Button title="Discard Workout" variant="danger" onPress={confirmDiscard} />
-        </View>
-      )}
+        <Button title={isActive ? 'Finish Workout' : 'Done'} onPress={handleFinish} loading={busy} />
+        {isActive && (
+          <View style={styles.danger}>
+            <Button title="Discard Workout" variant="danger" onPress={confirmDiscard} />
+          </View>
+        )}
 
-      <ExercisePicker
-        visible={pickerOpen}
-        excludeIds={exercises.map((e) => e.id)}
-        onSelect={handleSelectExercise}
-        onClose={() => setPickerOpen(false)}
-      />
-    </ScrollView>
+        <ExercisePicker
+          visible={pickerOpen}
+          excludeIds={exercises.map((e) => e.id)}
+          onSelect={handleSelectExercise}
+          onClose={() => setPickerOpen(false)}
+        />
+      </ScrollView>
+    </>
   );
 }
 
@@ -243,6 +272,10 @@ const styles = StyleSheet.create({
   container: {
     padding: 16,
     paddingBottom: 40,
+  },
+  timer: {
+    backgroundColor: '#f2f2f2',
+    paddingTop: 4,
   },
   spinner: {
     marginTop: 32,
