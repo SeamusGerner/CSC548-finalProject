@@ -53,3 +53,21 @@ export function groupSetsByExercise<T extends { exercise_id: string; set_no: num
   for (const group of groups.values()) group.sort((a, b) => a.set_no - b.set_no);
   return groups;
 }
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Formats a YYYY-MM-DD date like "Mon, Nov 30, 2026" (read as a local date). */
+export function formatWorkoutDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return `${WEEKDAYS[date.getDay()]}, ${MONTHS[m - 1]} ${d}, ${y}`;
+}
+
+/** Counts the distinct exercises and total sets in a workout. */
+export function summarizeSets(sets: readonly { exercise_id: string }[]): {
+  exerciseCount: number;
+  setCount: number;
+} {
+  return { exerciseCount: new Set(sets.map((s) => s.exercise_id)).size, setCount: sets.length };
+}

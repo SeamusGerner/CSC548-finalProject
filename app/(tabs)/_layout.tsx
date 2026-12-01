@@ -8,7 +8,7 @@ export default function TabsLayout() {
       {/* Tabs with their own stack (and header) hide the tab header. */}
       <Tabs.Screen name="(splits)" options={{ title: 'Splits', headerShown: false }} />
       <Tabs.Screen name="log" options={{ title: 'Log Workout', headerShown: false }} />
-      <Tabs.Screen name="history" options={{ title: 'History' }} />
+      <Tabs.Screen name="history" options={{ title: 'History', headerShown: false }} />
     </Tabs>
   );
 }

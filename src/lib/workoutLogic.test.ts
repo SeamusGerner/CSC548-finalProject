@@ -1,7 +1,9 @@
 import {
   buildExerciseOrder,
+  formatWorkoutDate,
   groupSetsByExercise,
   nextSetNo,
+  summarizeSets,
   toLocalDateString,
 } from './workoutLogic';
 
@@ -53,5 +55,26 @@ describe('groupSetsByExercise', () => {
     expect(groups.get('bench')?.map((s) => s.set_no)).toEqual([1, 2]);
     expect(groups.get('squat')?.map((s) => s.set_no)).toEqual([1]);
     expect(groups.has('row')).toBe(false);
+  });
+});
+
+describe('formatWorkoutDate', () => {
+  it('formats an ISO date with its weekday', () => {
+    expect(formatWorkoutDate('2026-11-30')).toBe('Mon, Nov 30, 2026');
+  });
+
+  it('reads the date as local, not UTC', () => {
+    expect(formatWorkoutDate('2026-01-01')).toBe('Thu, Jan 1, 2026');
+  });
+});
+
+describe('summarizeSets', () => {
+  it('counts distinct exercises and total sets', () => {
+    const sets = [{ exercise_id: 'bench' }, { exercise_id: 'bench' }, { exercise_id: 'row' }];
+    expect(summarizeSets(sets)).toEqual({ exerciseCount: 2, setCount: 3 });
+  });
+
+  it('handles a workout with no sets', () => {
+    expect(summarizeSets([])).toEqual({ exerciseCount: 0, setCount: 0 });
   });
 });

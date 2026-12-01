@@ -45,6 +45,21 @@ export async function createWorkout(splitDayId: string | null): Promise<Workout>
   );
 }
 
+/** A workout in the history list, with just enough of its sets to summarize it. */
+export interface WorkoutSummary extends WorkoutWithDay {
+  sets: Pick<WorkoutSet, 'exercise_id'>[];
+}
+
+/** All of the user's workouts, newest first. */
+export async function listWorkouts(): Promise<WorkoutSummary[]> {
+  return unwrap(
+    await supabase
+      .from('workouts')
+      .select('*, split_day:split_days(name), sets(exercise_id)')
+      .order('date', { ascending: false }),
+  );
+}
+
 export async function getWorkout(id: string): Promise<WorkoutWithDay> {
   return unwrap(
     await supabase.from('workouts').select('*, split_day:split_days(name)').eq('id', id).single(),

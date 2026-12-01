@@ -10,7 +10,12 @@ import { clearActiveWorkoutId, getActiveWorkoutId } from '../lib/activeWorkout';
 import { errorMessage } from '../lib/errors';
 import { listPlannedExercises, type PlannedExercise } from '../lib/splits';
 import type { SetInput } from '../lib/validation';
-import { buildExerciseOrder, groupSetsByExercise, nextSetNo } from '../lib/workoutLogic';
+import {
+  buildExerciseOrder,
+  formatWorkoutDate,
+  groupSetsByExercise,
+  nextSetNo,
+} from '../lib/workoutLogic';
 import {
   addSet,
   deleteSet,
@@ -158,7 +163,7 @@ export default function WorkoutLoggerScreen() {
       <Stack.Screen options={{ title }} />
 
       {error && <Text style={styles.error}>{error}</Text>}
-      {workout && <Text style={styles.date}>{workout.date}</Text>}
+      {workout && <Text style={styles.date}>{formatWorkoutDate(workout.date)}</Text>}
 
       {exercises.length === 0 && (
         <Text style={styles.empty}>No exercises yet. Add one to start logging sets.</Text>
