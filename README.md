@@ -12,12 +12,14 @@ Vector helps gym-goers plan, log, and review their lifting in one place. It's bu
 
 ## What it does
 
-- **Plan your split:** Set up a weekly routine (for example, Push / Pull / Legs) and choose exercises for each day.
-- **Log every set:** Record weight and reps quickly between sets. The app fills in your numbers from last time.
-- **Rate your effort:** Score each set by how many reps you had left, and add a short note per exercise.
+- **Plan your split:** Set up a weekly routine (for example, Push / Pull / Legs) and choose exercises for each day, with target sets × reps.
+- **Log every set:** Start a workout from a split day and record weight and reps quickly between sets. Your last set's numbers carry over, so repeating a set is one tap.
+- **Rate your effort:** Score each set with RPE (1–10) and add notes to the workout.
 - **Rest timer:** Starts automatically after each set and buzzes when it's time to go again.
-- **See your progress:** Charts show how your lifts improve over time.
-- **Celebrate personal records:** Vector spots new bests automatically.
+- **Review your history:** Browse past workouts, and edit or delete them.
+- **See your progress:** Each exercise has a chart of your estimated one-rep max over time, plus your best numbers.
+- **Celebrate personal records:** Vector spots new heaviest lifts and estimated-1RM bests automatically.
+- **Pounds or kilograms:** Switch units any time in Settings; past workouts convert automatically.
 - **Use it on any phone:** Sign in on any phone and your history comes with you.
 
 ## Team
@@ -31,7 +33,8 @@ Final project for **CSC 548 – Software Engineering**, Fall 2026.
 
 - **Frontend:** React Native + Expo (TypeScript)
 - **Backend:** Supabase (email auth, PostgreSQL, Row Level Security)
-- **Exercise data:** seeded from the open-source [wger](https://wger.de) exercise database
+- **Charts:** `react-native-svg`
+- **Exercise data:** a starter library of common lifts (import from the open-source [wger](https://wger.de) database planned)
 
 ## Getting Started
 
@@ -86,10 +89,11 @@ npm test            # Jest unit tests
 ## Project Structure
 
 ```
-app/                   # Expo Router routes: (auth) sign-in/up, (tabs) Splits / Log / History
+app/                   # Expo Router routes: (auth) sign-in/up, (tabs) Splits / Log / History / Settings
 src/screens/           # screen components (route files re-export these)
 src/components/        # reusable UI
-src/lib/               # Supabase client, auth context, queries, pure logic (+ tests)
+src/lib/               # Supabase client, auth + unit contexts, queries, pure logic (+ tests):
+                       # validation, e1RM & PR detection, rest timer, unit conversion
 src/types/             # shared TypeScript types mirroring the database schema
 supabase/schema.sql    # full database schema + RLS policies
 supabase/migrations/   # incremental SQL for databases created from an older schema

@@ -1,22 +1,12 @@
 // Supabase queries for the split builder. Each function throws on error.
 
-import type { PostgrestError } from '@supabase/supabase-js';
-
 import type { Exercise, Split, SplitDay, SplitDayExercise } from '../types';
+import { check, currentUserId, unwrap } from './db';
 import { supabase } from './supabase';
 
 /** A planned exercise with its exercise details joined in. */
 export interface PlannedExercise extends SplitDayExercise {
   exercise: Exercise;
-}
-
-function unwrap<T>({ data, error }: { data: T | null; error: PostgrestError | null }): T {
-  if (error) throw new Error(error.message);
-  return data as T;
-}
-
-function check({ error }: { error: PostgrestError | null }): void {
-  if (error) throw new Error(error.message);
 }
 
 // Splits
@@ -30,12 +20,11 @@ export async function getSplit(id: string): Promise<Split> {
 }
 
 export async function createSplit(name: string): Promise<Split> {
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new Error('You need to be signed in.');
+  const userId = await currentUserId();
   return unwrap(
     await supabase
       .from('splits')
-      .insert({ user_id: data.session.user.id, name })
+      .insert({ user_id: userId, name })
       .select()
       .single(),
   );
