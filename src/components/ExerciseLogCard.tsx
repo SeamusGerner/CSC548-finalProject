@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { PrKind } from '../lib/progress';
 import { useUnit } from '../lib/unit';
-import { fromKg, toKg } from '../lib/units';
+import { fromLb, toLb } from '../lib/units';
 import { parseSetInput, type SetInput } from '../lib/validation';
 import type { LoggedSet } from '../lib/workouts';
 import type { Exercise, WeightUnit } from '../types';
@@ -18,7 +18,7 @@ interface ExerciseLogCardProps {
   /** PRs set in this workout, by set id. */
   records: ReadonlyMap<string, PrKind[]>;
   disabled: boolean;
-  /** Saves a new set (weight in kg), or updates `editing` when it's given. */
+  /** Saves a new set (weight in lb), or updates `editing` when it's given. */
   onSave: (input: SetInput, editing: LoggedSet | null) => void;
   onDelete: (set: LoggedSet) => void;
   onInvalid: (message: string) => void;
@@ -28,9 +28,9 @@ function toText(value: number | null): string {
   return value === null ? '' : String(value);
 }
 
-/** A stored kg weight as input text in the user's unit. */
-function weightToText(kg: number | null, unit: WeightUnit): string {
-  return kg === null ? '' : String(fromKg(kg, unit));
+/** A stored lb weight as input text in the user's unit. */
+function weightToText(lb: number | null, unit: WeightUnit): string {
+  return lb === null ? '' : String(fromLb(lb, unit));
 }
 
 export default function ExerciseLogCard({
@@ -51,7 +51,7 @@ export default function ExerciseLogCard({
   const [rpeText, setRpeText] = useState(toText(last?.rpe ?? null));
   const [editing, setEditing] = useState<LoggedSet | null>(null);
 
-  /** Fills the inputs from a set (weight in kg). */
+  /** Fills the inputs from a set (weight in lb). */
   function fill(set: Pick<LoggedSet, 'weight' | 'reps' | 'rpe'> | null) {
     setWeightText(weightToText(set?.weight ?? null, unit));
     setRepsText(toText(set?.reps ?? null));
@@ -81,7 +81,7 @@ export default function ExerciseLogCard({
       return;
     }
     const { weight } = result.value;
-    const input: SetInput = { ...result.value, weight: weight === null ? null : toKg(weight, unit) };
+    const input: SetInput = { ...result.value, weight: weight === null ? null : toLb(weight, unit) };
     onSave(input, editing);
     // Keep the values after adding (the next set is usually the same); after an
     // edit, go back to the last set's values.

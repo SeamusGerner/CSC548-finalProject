@@ -6,7 +6,7 @@ import ProgressChart from '../components/ProgressChart';
 import { errorMessage } from '../lib/errors';
 import { exerciseStats, progressSeries, type DatedSet } from '../lib/progress';
 import { useUnit } from '../lib/unit';
-import { formatWeight, fromKg } from '../lib/units';
+import { formatWeight, fromLb } from '../lib/units';
 import { formatShortDate, formatWorkoutDate } from '../lib/workoutLogic';
 import { getExercise, listExerciseHistory } from '../lib/workouts';
 import type { Exercise } from '../types';
@@ -44,7 +44,7 @@ export default function ExerciseProgressScreen() {
   const series = useMemo(() => progressSeries(history), [history]);
   const stats = useMemo(() => exerciseStats(history), [history]);
   const chartPoints = useMemo(
-    () => series.map((p) => ({ label: formatShortDate(p.date), value: fromKg(p.e1rm, unit) })),
+    () => series.map((p) => ({ label: formatShortDate(p.date), value: fromLb(p.e1rm, unit) })),
     [series, unit],
   );
 
