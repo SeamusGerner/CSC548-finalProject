@@ -1,6 +1,14 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import Button from '../components/Button';
 import SetSummary from '../components/SetSummary';
@@ -88,7 +96,15 @@ export default function WorkoutDetailScreen() {
       {groups.length === 0 && <Text style={styles.empty}>No sets logged.</Text>}
       {groups.map((group) => (
         <View key={group[0].exercise_id} style={styles.card}>
-          <Text style={styles.name}>{group[0].exercise.name}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${group[0].exercise.name} progress`}
+            onPress={() => router.push(`/history/exercise/${group[0].exercise_id}`)}
+            style={styles.nameRow}
+          >
+            <Text style={styles.name}>{group[0].exercise.name}</Text>
+            <Text style={styles.progressLink}>Progress ›</Text>
+          </Pressable>
           {group.map((set, index) => (
             <SetSummary
               key={set.id}
@@ -143,10 +159,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#e0e0e0',
   },
+  nameRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
   name: {
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 6,
+    flexShrink: 1,
+  },
+  progressLink: {
+    color: '#1a73e8',
+    fontSize: 13,
+    fontWeight: '600',
+    marginLeft: 8,
   },
   notes: {
     fontSize: 15,

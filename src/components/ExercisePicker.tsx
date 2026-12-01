@@ -17,6 +17,8 @@ import type { Exercise } from '../types';
 
 interface ExercisePickerProps {
   visible: boolean;
+  /** Header text (default "Add Exercise"). */
+  title?: string;
   /** Exercises already on the day, hidden from the list. */
   excludeIds: readonly string[];
   onSelect: (exercise: Exercise) => void;
@@ -25,6 +27,7 @@ interface ExercisePickerProps {
 
 export default function ExercisePicker({
   visible,
+  title = 'Add Exercise',
   excludeIds,
   onSelect,
   onClose,
@@ -61,7 +64,7 @@ export default function ExercisePicker({
     <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>Add Exercise</Text>
+          <Text style={styles.title}>{title}</Text>
           <Pressable accessibilityRole="button" onPress={handleClose} hitSlop={8}>
             <Text style={styles.close}>Close</Text>
           </Pressable>

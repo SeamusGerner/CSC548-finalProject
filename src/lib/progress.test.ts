@@ -1,4 +1,11 @@
-import { estimateOneRepMax, findPersonalRecords, type DatedSet } from './progress';
+import {
+  chartDomain,
+  estimateOneRepMax,
+  exerciseStats,
+  findPersonalRecords,
+  progressSeries,
+  type DatedSet,
+} from './progress';
 
 describe('estimateOneRepMax', () => {
   it('uses the Epley formula', () => {
@@ -74,5 +81,62 @@ describe('findPersonalRecords', () => {
   it('ignores bodyweight sets', () => {
     const sets = [{ id: 's1', exercise_id: 'bench', weight: null, reps: 20 }];
     expect(findPersonalRecords(workout, sets, history).size).toBe(0);
+  });
+});
+
+describe('progressSeries', () => {
+  const history: DatedSet[] = [
+    { id: 'a', workout_id: 'w2', date: '2026-11-25', exercise_id: 'bench', weight: 200, reps: 5 },
+    { id: 'b', workout_id: 'w1', date: '2026-11-20', exercise_id: 'bench', weight: 185, reps: 5 },
+    { id: 'c', workout_id: 'w2', date: '2026-11-25', exercise_id: 'bench', weight: 210, reps: 2 },
+    { id: 'd', workout_id: 'w3', date: '2026-11-28', exercise_id: 'bench', weight: null, reps: 10 },
+  ];
+
+  it('keeps the best e1RM set per day, oldest first, skipping bodyweight', () => {
+    const series = progressSeries(history);
+    expect(series.map((p) => [p.date, p.weight, p.reps])).toEqual([
+      ['2026-11-20', 185, 5],
+      ['2026-11-25', 200, 5], // 233.3 beats 210 × 2 = 224
+    ]);
+    expect(series[1].e1rm).toBeCloseTo(233.33, 2);
+  });
+
+  it('is empty with no weighted sets', () => {
+    expect(progressSeries([])).toEqual([]);
+  });
+});
+
+describe('exerciseStats', () => {
+  it('summarizes best e1RM, heaviest weight, sessions, and sets', () => {
+    const history: DatedSet[] = [
+      { id: 'a', workout_id: 'w1', date: '2026-11-20', exercise_id: 'bench', weight: 200, reps: 5 },
+      { id: 'b', workout_id: 'w1', date: '2026-11-20', exercise_id: 'bench', weight: 215, reps: 1 },
+      { id: 'c', workout_id: 'w2', date: '2026-11-25', exercise_id: 'bench', weight: 190, reps: 6 },
+    ];
+    const stats = exerciseStats(history);
+    expect(stats.bestE1rm).toBeCloseTo(233.33, 2);
+    expect(stats).toMatchObject({ heaviest: 215, sessions: 2, totalSets: 3 });
+  });
+
+  it('returns nulls for no weighted sets', () => {
+    expect(exerciseStats([])).toEqual({ bestE1rm: null, heaviest: null, sessions: 0, totalSets: 0 });
+  });
+});
+
+describe('chartDomain', () => {
+  it('pads the range by 10%', () => {
+    expect(chartDomain([100, 200])).toEqual({ min: 90, max: 210 });
+  });
+
+  it('pads a flat line around its value', () => {
+    expect(chartDomain([100])).toEqual({ min: 90, max: 110 });
+  });
+
+  it('never goes below zero', () => {
+    expect(chartDomain([0, 1]).min).toBe(0);
+  });
+
+  it('has a default range when empty', () => {
+    expect(chartDomain([])).toEqual({ min: 0, max: 1 });
   });
 });

@@ -86,3 +86,61 @@ export function findPersonalRecords(
   }
   return records;
 }
+
+/** One point on an exercise's progress chart: the best set from one day. */
+export interface ProgressPoint {
+  /** YYYY-MM-DD */
+  date: string;
+  /** Best estimated 1RM that day. */
+  e1rm: number;
+  /** The set that produced it. */
+  weight: number;
+  reps: number;
+}
+
+/**
+ * The best estimated 1RM per day, oldest first, for an exercise's history.
+ * Bodyweight sets (no e1RM) are skipped.
+ */
+export function progressSeries(history: readonly DatedSet[]): ProgressPoint[] {
+  const byDate = new Map<string, ProgressPoint>();
+  for (const set of history) {
+    const e1rm = estimateOneRepMax(set.weight, set.reps);
+    if (e1rm === null || set.weight === null || set.reps === null) continue;
+    const current = byDate.get(set.date);
+    if (!current || e1rm > current.e1rm) {
+      byDate.set(set.date, { date: set.date, e1rm, weight: set.weight, reps: set.reps });
+    }
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Headline numbers for an exercise's progress screen. */
+export interface ExerciseStats {
+  bestE1rm: number | null;
+  heaviest: number | null;
+  sessions: number;
+  totalSets: number;
+}
+
+export function exerciseStats(history: readonly DatedSet[]): ExerciseStats {
+  const { weight, e1rm } = bestsOf(history);
+  return {
+    bestE1rm: e1rm > 0 ? e1rm : null,
+    heaviest: weight > 0 ? weight : null,
+    sessions: new Set(history.map((h) => h.workout_id)).size,
+    totalSets: history.length,
+  };
+}
+
+/**
+ * The y-axis range for a chart of `values`, padded 10% so points don't sit on
+ * the edges. A flat line gets ±10% (or ±1) around its value.
+ */
+export function chartDomain(values: readonly number[]): { min: number; max: number } {
+  if (values.length === 0) return { min: 0, max: 1 };
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const pad = hi > lo ? (hi - lo) * 0.1 : Math.max(Math.abs(hi) * 0.1, 1);
+  return { min: Math.max(0, lo - pad), max: hi + pad };
+}

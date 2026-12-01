@@ -75,6 +75,10 @@ export async function deleteWorkout(id: string): Promise<void> {
   check(await supabase.from('workouts').delete().eq('id', id));
 }
 
+export async function getExercise(id: string): Promise<Exercise> {
+  return unwrap(await supabase.from('exercises').select('*').eq('id', id).single());
+}
+
 // Sets
 
 export async function listSets(workoutId: string): Promise<LoggedSet[]> {

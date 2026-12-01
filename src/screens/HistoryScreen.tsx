@@ -2,6 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import Button from '../components/Button';
+import ExercisePicker from '../components/ExercisePicker';
 import { errorMessage } from '../lib/errors';
 import { formatWorkoutDate, summarizeSets } from '../lib/workoutLogic';
 import { listWorkouts, type WorkoutSummary } from '../lib/workouts';
@@ -11,6 +13,7 @@ export default function HistoryScreen() {
   const [workouts, setWorkouts] = useState<WorkoutSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -37,40 +40,61 @@ export default function HistoryScreen() {
   }
 
   return (
-    <FlatList
-      contentContainerStyle={styles.container}
-      data={workouts}
-      keyExtractor={(item) => item.id}
-      refreshing={refreshing}
-      onRefresh={() => {
-        setRefreshing(true);
-        load();
-      }}
-      ListHeaderComponent={error ? <Text style={styles.error}>{error}</Text> : undefined}
-      ListEmptyComponent={
-        <Text style={styles.empty}>No workouts yet. Log one in the Log Workout tab.</Text>
-      }
-      renderItem={({ item }) => {
-        const { exerciseCount, setCount } = summarizeSets(item.sets);
-        return (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/history/past/${item.id}`)}
-            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-          >
-            <View style={styles.rowText}>
-              <Text style={styles.name}>{item.split_day?.name ?? 'Workout'}</Text>
-              <Text style={styles.meta}>{formatWorkoutDate(item.date)}</Text>
-              <Text style={styles.meta}>
-                {exerciseCount} {exerciseCount === 1 ? 'exercise' : 'exercises'} · {setCount}{' '}
-                {setCount === 1 ? 'set' : 'sets'}
-              </Text>
-            </View>
-            <Text style={styles.chevron}>›</Text>
-          </Pressable>
-        );
-      }}
-    />
+    <>
+      <FlatList
+        contentContainerStyle={styles.container}
+        data={workouts}
+        keyExtractor={(item) => item.id}
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          load();
+        }}
+        ListHeaderComponent={
+          <>
+            {error && <Text style={styles.error}>{error}</Text>}
+            <Button
+              title="Exercise Progress"
+              variant="secondary"
+              onPress={() => setPickerOpen(true)}
+            />
+          </>
+        }
+        ListEmptyComponent={
+          <Text style={styles.empty}>No workouts yet. Log one in the Log Workout tab.</Text>
+        }
+        renderItem={({ item }) => {
+          const { exerciseCount, setCount } = summarizeSets(item.sets);
+          return (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/history/past/${item.id}`)}
+              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+            >
+              <View style={styles.rowText}>
+                <Text style={styles.name}>{item.split_day?.name ?? 'Workout'}</Text>
+                <Text style={styles.meta}>{formatWorkoutDate(item.date)}</Text>
+                <Text style={styles.meta}>
+                  {exerciseCount} {exerciseCount === 1 ? 'exercise' : 'exercises'} · {setCount}{' '}
+                  {setCount === 1 ? 'set' : 'sets'}
+                </Text>
+              </View>
+              <Text style={styles.chevron}>›</Text>
+            </Pressable>
+          );
+        }}
+      />
+      <ExercisePicker
+        visible={pickerOpen}
+        title="Exercise Progress"
+        excludeIds={[]}
+        onSelect={(exercise) => {
+          setPickerOpen(false);
+          router.push(`/history/exercise/${exercise.id}`);
+        }}
+        onClose={() => setPickerOpen(false)}
+      />
+    </>
   );
 }
 

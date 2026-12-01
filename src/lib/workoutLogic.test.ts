@@ -1,5 +1,6 @@
 import {
   buildExerciseOrder,
+  formatShortDate,
   formatWorkoutDate,
   groupSetsByExercise,
   nextSetNo,
@@ -76,5 +77,11 @@ describe('summarizeSets', () => {
 
   it('handles a workout with no sets', () => {
     expect(summarizeSets([])).toEqual({ exerciseCount: 0, setCount: 0 });
+  });
+});
+
+describe('formatShortDate', () => {
+  it('formats month and day', () => {
+    expect(formatShortDate('2026-11-05')).toBe('Nov 5');
   });
 });

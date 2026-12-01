@@ -71,3 +71,9 @@ export function summarizeSets(sets: readonly { exercise_id: string }[]): {
 } {
   return { exerciseCount: new Set(sets.map((s) => s.exercise_id)).size, setCount: sets.length };
 }
+
+/** Formats a YYYY-MM-DD date like "Nov 30" for chart labels. */
+export function formatShortDate(isoDate: string): string {
+  const [, m, d] = isoDate.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${d}`;
+}

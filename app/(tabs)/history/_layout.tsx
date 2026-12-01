@@ -11,6 +11,7 @@ export default function HistoryLayout() {
       />
       <Stack.Screen name="past/[workoutId]" options={{ title: 'Workout' }} />
       <Stack.Screen name="edit/[workoutId]" options={{ title: 'Edit Workout' }} />
+      <Stack.Screen name="exercise/[exerciseId]" options={{ title: 'Progress' }} />
     </Stack>
   );
 }
