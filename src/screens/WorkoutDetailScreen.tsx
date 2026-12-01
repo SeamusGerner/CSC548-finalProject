@@ -3,12 +3,15 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Button from '../components/Button';
+import SetSummary from '../components/SetSummary';
 import { clearActiveWorkoutId, getActiveWorkoutId } from '../lib/activeWorkout';
 import { errorMessage } from '../lib/errors';
+import { findPersonalRecords, type DatedSet } from '../lib/progress';
 import { formatWorkoutDate, groupSetsByExercise } from '../lib/workoutLogic';
 import {
   deleteWorkout,
   getWorkout,
+  listExerciseHistory,
   listSets,
   type LoggedSet,
   type WorkoutWithDay,
@@ -19,6 +22,7 @@ export default function WorkoutDetailScreen() {
   const router = useRouter();
   const [workout, setWorkout] = useState<WorkoutWithDay | null>(null);
   const [sets, setSets] = useState<LoggedSet[]>([]);
+  const [history, setHistory] = useState<DatedSet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +32,9 @@ export default function WorkoutDetailScreen() {
       setWorkout(workoutData);
       setSets(setData);
       setError(null);
+      // PRs are a bonus; don't fail the screen if history can't load.
+      const exerciseIds = [...new Set(setData.map((s) => s.exercise_id))];
+      setHistory(await listExerciseHistory(exerciseIds).catch(() => []));
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -43,6 +50,10 @@ export default function WorkoutDetailScreen() {
   );
 
   const groups = useMemo(() => [...groupSetsByExercise(sets).values()], [sets]);
+  const records = useMemo(
+    () => (workout ? findPersonalRecords(workout, sets, history) : new Map<string, never[]>()),
+    [workout, sets, history],
+  );
 
   function confirmDelete() {
     Alert.alert('Delete workout?', 'This workout and all its sets will be deleted.', [
@@ -79,13 +90,12 @@ export default function WorkoutDetailScreen() {
         <View key={group[0].exercise_id} style={styles.card}>
           <Text style={styles.name}>{group[0].exercise.name}</Text>
           {group.map((set, index) => (
-            <View key={set.id} style={styles.setRow}>
-              <Text style={styles.setNo}>{index + 1}</Text>
-              <Text style={styles.setText}>
-                {set.weight === null ? 'BW' : set.weight} × {set.reps ?? 0}
-                {set.rpe !== null && `  @${set.rpe}`}
-              </Text>
-            </View>
+            <SetSummary
+              key={set.id}
+              set={set}
+              number={index + 1}
+              records={records.get(set.id)}
+            />
           ))}
         </View>
       ))}
@@ -137,19 +147,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 6,
-  },
-  setRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
-  },
-  setNo: {
-    width: 24,
-    color: '#666',
-    fontWeight: '600',
-  },
-  setText: {
-    fontSize: 16,
   },
   notes: {
     fontSize: 15,

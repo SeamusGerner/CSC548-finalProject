@@ -8,6 +8,7 @@ import ExercisePicker from '../components/ExercisePicker';
 import TextField from '../components/TextField';
 import { clearActiveWorkoutId, getActiveWorkoutId } from '../lib/activeWorkout';
 import { errorMessage } from '../lib/errors';
+import { findPersonalRecords, type DatedSet } from '../lib/progress';
 import { listPlannedExercises, type PlannedExercise } from '../lib/splits';
 import type { SetInput } from '../lib/validation';
 import {
@@ -21,6 +22,7 @@ import {
   deleteSet,
   deleteWorkout,
   getWorkout,
+  listExerciseHistory,
   listSets,
   updateSet,
   updateWorkoutNotes,
@@ -37,6 +39,8 @@ export default function WorkoutLoggerScreen() {
   const [planned, setPlanned] = useState<PlannedExercise[]>([]);
   // Exercises added during this session that don't have a set yet.
   const [added, setAdded] = useState<Exercise[]>([]);
+  // Past sets of the exercises on screen, for PR detection.
+  const [history, setHistory] = useState<DatedSet[]>([]);
   const [notes, setNotes] = useState('');
   const [isActive, setIsActive] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -82,6 +86,27 @@ export default function WorkoutLoggerScreen() {
   }, [planned, sets, added]);
 
   const setsByExercise = useMemo(() => groupSetsByExercise(sets), [sets]);
+
+  // Load history whenever the set of exercises on screen changes. PRs are only a
+  // bonus, so a failure here is ignored rather than shown.
+  const exerciseKey = exercises.map((e) => e.id).sort().join(',');
+  useEffect(() => {
+    if (!exerciseKey) return;
+    let cancelled = false;
+    listExerciseHistory(exerciseKey.split(','))
+      .then((rows) => {
+        if (!cancelled) setHistory(rows);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [exerciseKey]);
+
+  const records = useMemo(
+    () => (workout ? findPersonalRecords(workout, sets, history) : new Map<string, never[]>()),
+    [workout, sets, history],
+  );
 
   /** Runs a save, shows any error, and reloads from the server if it fails. */
   async function run(action: () => Promise<void>) {
@@ -176,6 +201,7 @@ export default function WorkoutLoggerScreen() {
             exercise={exercise}
             target={plan ? { sets: plan.target_sets, reps: plan.target_reps } : null}
             sets={setsByExercise.get(exercise.id) ?? []}
+            records={records}
             disabled={busy}
             onSave={(input, editing) => handleSaveSet(exercise, input, editing)}
             onDelete={handleDeleteSet}

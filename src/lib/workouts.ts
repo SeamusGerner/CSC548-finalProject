@@ -2,6 +2,7 @@
 
 import type { Exercise, SplitDay, Workout, WorkoutSet } from '../types';
 import { check, currentUserId, unwrap } from './db';
+import type { DatedSet } from './progress';
 import type { SetInput } from './validation';
 import { supabase } from './supabase';
 import { toLocalDateString } from './workoutLogic';
@@ -107,4 +108,19 @@ export async function updateSet(id: string, input: SetInput): Promise<void> {
 
 export async function deleteSet(id: string): Promise<void> {
   check(await supabase.from('sets').delete().eq('id', id));
+}
+
+/** Every logged set of the given exercises, with its workout's date, for PRs and progress. */
+export async function listExerciseHistory(exerciseIds: readonly string[]): Promise<DatedSet[]> {
+  if (exerciseIds.length === 0) return [];
+  // workout_id is a many-to-one foreign key, so `workout` is one row (the
+  // untyped client infers an array).
+  type Row = Omit<DatedSet, 'date'> & { workout: { date: string } };
+  const rows = unwrap(
+    await supabase
+      .from('sets')
+      .select('id, workout_id, exercise_id, weight, reps, workout:workouts(date)')
+      .in('exercise_id', exerciseIds),
+  ) as unknown as Row[];
+  return rows.map(({ workout, ...set }) => ({ ...set, date: workout.date }));
 }

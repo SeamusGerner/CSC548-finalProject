@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import type { PrKind } from '../lib/progress';
 import { parseSetInput, type SetInput } from '../lib/validation';
 import type { LoggedSet } from '../lib/workouts';
 import type { Exercise } from '../types';
+import SetSummary from './SetSummary';
 import SmallButton from './SmallButton';
 
 interface ExerciseLogCardProps {
@@ -11,6 +13,8 @@ interface ExerciseLogCardProps {
   /** Planned target from the split day, if any. */
   target: { sets: number; reps: number } | null;
   sets: readonly LoggedSet[];
+  /** PRs set in this workout, by set id. */
+  records: ReadonlyMap<string, PrKind[]>;
   disabled: boolean;
   /** Saves a new set, or updates `editing` when it's given. */
   onSave: (input: SetInput, editing: LoggedSet | null) => void;
@@ -22,16 +26,11 @@ function toText(value: number | null): string {
   return value === null ? '' : String(value);
 }
 
-function describeSet(set: Pick<LoggedSet, 'weight' | 'reps' | 'rpe'>): string {
-  const load = set.weight === null ? 'BW' : String(set.weight);
-  const rpe = set.rpe === null ? '' : `  @${set.rpe}`;
-  return `${load} × ${set.reps ?? 0}${rpe}`;
-}
-
 export default function ExerciseLogCard({
   exercise,
   target,
   sets,
+  records,
   disabled,
   onSave,
   onDelete,
@@ -95,8 +94,7 @@ export default function ExerciseLogCard({
             disabled={disabled}
             style={styles.setInfo}
           >
-            <Text style={styles.setNo}>{index + 1}</Text>
-            <Text style={styles.setText}>{describeSet(set)}</Text>
+            <SetSummary set={set} number={index + 1} records={records.get(set.id)} />
           </Pressable>
           <SmallButton
             label="✕"
@@ -199,17 +197,7 @@ const styles = StyleSheet.create({
   },
   setInfo: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  setNo: {
-    width: 24,
-    color: '#666',
-    fontWeight: '600',
-  },
-  setText: {
-    fontSize: 16,
+    paddingVertical: 2,
   },
   inputRow: {
     flexDirection: 'row',
