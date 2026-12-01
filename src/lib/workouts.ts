@@ -1,0 +1,95 @@
+// Supabase queries for logging workouts. Each function throws on error.
+
+import type { Exercise, SplitDay, Workout, WorkoutSet } from '../types';
+import { check, currentUserId, unwrap } from './db';
+import type { SetInput } from './validation';
+import { supabase } from './supabase';
+import { toLocalDateString } from './workoutLogic';
+
+/** A workout with its split day's name joined in (null for an empty workout). */
+export interface WorkoutWithDay extends Workout {
+  split_day: Pick<SplitDay, 'name'> | null;
+}
+
+/** A logged set with its exercise details joined in. */
+export interface LoggedSet extends WorkoutSet {
+  exercise: Exercise;
+}
+
+/** A split with its days, for choosing what to train. */
+export interface SplitWithDays {
+  id: string;
+  name: string;
+  split_days: Pick<SplitDay, 'id' | 'name' | 'day_order'>[];
+}
+
+export async function listSplitsWithDays(): Promise<SplitWithDays[]> {
+  const splits: SplitWithDays[] = unwrap(
+    await supabase.from('splits').select('id, name, split_days(id, name, day_order)').order('name'),
+  );
+  for (const split of splits) split.split_days.sort((a, b) => a.day_order - b.day_order);
+  return splits;
+}
+
+// Workouts
+
+/** Starts a workout dated today (local time), optionally for a split day. */
+export async function createWorkout(splitDayId: string | null): Promise<Workout> {
+  const userId = await currentUserId();
+  return unwrap(
+    await supabase
+      .from('workouts')
+      .insert({ user_id: userId, split_day_id: splitDayId, date: toLocalDateString() })
+      .select()
+      .single(),
+  );
+}
+
+export async function getWorkout(id: string): Promise<WorkoutWithDay> {
+  return unwrap(
+    await supabase.from('workouts').select('*, split_day:split_days(name)').eq('id', id).single(),
+  );
+}
+
+export async function updateWorkoutNotes(id: string, notes: string | null): Promise<void> {
+  check(await supabase.from('workouts').update({ notes }).eq('id', id));
+}
+
+export async function deleteWorkout(id: string): Promise<void> {
+  check(await supabase.from('workouts').delete().eq('id', id));
+}
+
+// Sets
+
+export async function listSets(workoutId: string): Promise<LoggedSet[]> {
+  return unwrap(
+    await supabase
+      .from('sets')
+      .select('*, exercise:exercises(*)')
+      .eq('workout_id', workoutId)
+      .order('set_no'),
+  );
+}
+
+export async function addSet(
+  workoutId: string,
+  exerciseId: string,
+  setNo: number,
+  input: SetInput,
+): Promise<LoggedSet> {
+  return unwrap(
+    await supabase
+      .from('sets')
+      .insert({ workout_id: workoutId, exercise_id: exerciseId, set_no: setNo, ...input })
+      .select('*, exercise:exercises(*)')
+      .single(),
+  );
+}
+
+export async function updateSet(id: string, input: SetInput): Promise<void> {
+  check(await supabase.from('sets').update(input).eq('id', id));
+}
+
+export async function deleteSet(id: string): Promise<void> {
+  check(await supabase.from('sets').delete().eq('id', id));
+}

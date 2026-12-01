@@ -1,10 +1,12 @@
 import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
+import { clearActiveWorkoutId } from '../lib/activeWorkout';
 import { supabase } from '../lib/supabase';
 
 export default function SignOutButton() {
   async function signOut() {
     const { error } = await supabase.auth.signOut();
+    if (!error) await clearActiveWorkoutId();
     if (error) Alert.alert('Sign out failed', error.message);
   }
 
