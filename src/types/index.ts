@@ -52,6 +52,7 @@ export interface WorkoutSet {
   workout_id: string;
   exercise_id: string;
   set_no: number;
+  /** Always in kg (null for bodyweight); converted to the user's unit for display. */
   weight: number | null;
   reps: number | null;
   /** Rate of perceived exertion, 1–10 (reps-in-reserve scale) */

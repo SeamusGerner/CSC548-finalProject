@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { estimateOneRepMax, type PrKind } from '../lib/progress';
+import { useUnit } from '../lib/unit';
+import { formatWeight } from '../lib/units';
 import type { WorkoutSet } from '../types';
 
 interface SetSummaryProps {
@@ -15,25 +17,21 @@ const PR_LABELS: Record<PrKind, string> = {
   e1rm: 'e1RM PR',
 };
 
-/** Formats a number with at most one decimal place (e.g. 262.5, 233.3, 200). */
-function round1(value: number): string {
-  return String(Math.round(value * 10) / 10);
-}
-
 /** One logged set: "225 × 5 @8", its estimated 1RM, and any PR badges. */
 export default function SetSummary({ set, number, records = [] }: SetSummaryProps) {
+  const { unit } = useUnit();
   const e1rm = estimateOneRepMax(set.weight, set.reps);
   return (
     <View style={styles.row}>
       <Text style={styles.number}>{number}</Text>
       <View style={styles.body}>
         <Text style={styles.text}>
-          {set.weight === null ? 'BW' : set.weight} × {set.reps ?? 0}
+          {set.weight === null ? 'BW' : formatWeight(set.weight, unit)} × {set.reps ?? 0}
           {set.rpe !== null && <Text style={styles.rpe}>{`  @${set.rpe}`}</Text>}
         </Text>
         <View style={styles.meta}>
           {e1rm !== null && set.reps !== 1 && (
-            <Text style={styles.e1rm}>e1RM {round1(e1rm)}</Text>
+            <Text style={styles.e1rm}>e1RM {formatWeight(e1rm, unit, 1)}</Text>
           )}
           {records.map((kind) => (
             <Text key={kind} style={styles.badge}>

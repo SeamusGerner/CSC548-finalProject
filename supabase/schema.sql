@@ -60,7 +60,7 @@ create table public.sets (
   workout_id  uuid not null references public.workouts (id) on delete cascade,
   exercise_id uuid not null references public.exercises (id) on delete restrict,
   set_no      integer not null check (set_no > 0),
-  weight      numeric check (weight >= 0),
+  weight      numeric check (weight >= 0),  -- always kg; the app converts to users.unit
   reps        integer check (reps >= 0),
   rpe         numeric check (rpe between 1 and 10),
   unique (workout_id, exercise_id, set_no)

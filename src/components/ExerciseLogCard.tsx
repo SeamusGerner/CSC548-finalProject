@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { PrKind } from '../lib/progress';
+import { useUnit } from '../lib/unit';
+import { fromKg, toKg } from '../lib/units';
 import { parseSetInput, type SetInput } from '../lib/validation';
 import type { LoggedSet } from '../lib/workouts';
-import type { Exercise } from '../types';
+import type { Exercise, WeightUnit } from '../types';
 import SetSummary from './SetSummary';
 import SmallButton from './SmallButton';
 
@@ -16,7 +18,7 @@ interface ExerciseLogCardProps {
   /** PRs set in this workout, by set id. */
   records: ReadonlyMap<string, PrKind[]>;
   disabled: boolean;
-  /** Saves a new set, or updates `editing` when it's given. */
+  /** Saves a new set (weight in kg), or updates `editing` when it's given. */
   onSave: (input: SetInput, editing: LoggedSet | null) => void;
   onDelete: (set: LoggedSet) => void;
   onInvalid: (message: string) => void;
@@ -24,6 +26,11 @@ interface ExerciseLogCardProps {
 
 function toText(value: number | null): string {
   return value === null ? '' : String(value);
+}
+
+/** A stored kg weight as input text in the user's unit. */
+function weightToText(kg: number | null, unit: WeightUnit): string {
+  return kg === null ? '' : String(fromKg(kg, unit));
 }
 
 export default function ExerciseLogCard({
@@ -36,18 +43,26 @@ export default function ExerciseLogCard({
   onDelete,
   onInvalid,
 }: ExerciseLogCardProps) {
+  const { unit } = useUnit();
   // Start from the last logged set so repeating a set is one tap.
   const last = sets.length > 0 ? sets[sets.length - 1] : null;
-  const [weightText, setWeightText] = useState(toText(last?.weight ?? null));
+  const [weightText, setWeightText] = useState(weightToText(last?.weight ?? null, unit));
   const [repsText, setRepsText] = useState(toText(last?.reps ?? null));
   const [rpeText, setRpeText] = useState(toText(last?.rpe ?? null));
   const [editing, setEditing] = useState<LoggedSet | null>(null);
 
+  /** Fills the inputs from a set (weight in kg). */
   function fill(set: Pick<LoggedSet, 'weight' | 'reps' | 'rpe'> | null) {
-    setWeightText(toText(set?.weight ?? null));
+    setWeightText(weightToText(set?.weight ?? null, unit));
     setRepsText(toText(set?.reps ?? null));
     setRpeText(toText(set?.rpe ?? null));
   }
+
+  // Re-show the weight in the new unit if it changes in Settings (unit only).
+  useEffect(() => {
+    setEditing(null);
+    fill(last);
+  }, [unit]);
 
   function startEditing(set: LoggedSet) {
     setEditing(set);
@@ -65,12 +80,14 @@ export default function ExerciseLogCard({
       onInvalid(result.error);
       return;
     }
-    onSave(result.value, editing);
+    const { weight } = result.value;
+    const input: SetInput = { ...result.value, weight: weight === null ? null : toKg(weight, unit) };
+    onSave(input, editing);
     // Keep the values after adding (the next set is usually the same); after an
     // edit, go back to the last set's values.
     if (editing) {
       setEditing(null);
-      fill(last && last.id !== editing.id ? last : result.value);
+      fill(last && last.id !== editing.id ? last : input);
     }
   }
 
@@ -108,7 +125,7 @@ export default function ExerciseLogCard({
 
       <View style={styles.inputRow}>
         <View style={styles.field}>
-          <Text style={styles.fieldLabel}>Weight</Text>
+          <Text style={styles.fieldLabel}>Weight ({unit})</Text>
           <TextInput
             style={styles.input}
             value={weightText}

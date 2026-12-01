@@ -59,8 +59,8 @@ Defined in `supabase/schema.sql`; types in `src/types/index.ts` must stay in syn
 - `exercises`: shared library; read-only to signed-in users.
 - `workouts`: one session on a `date`, owned by `user_id`, optionally linked to a
   `split_day_id`, with `notes`.
-- `sets`: `exercise_id`, `set_no`, `weight`, `reps`, `rpe` (1–10); unique per
-  (workout, exercise, set_no).
+- `sets`: `exercise_id`, `set_no`, `weight` (always kg; the app converts to the
+  user's `unit`), `reps`, `rpe` (1–10); unique per (workout, exercise, set_no).
 
 Relationships: User → Split → SplitDay → SplitDayExercise → Exercise (planning).
 User → Workout (for a SplitDay) → Set → Exercise (logging).
