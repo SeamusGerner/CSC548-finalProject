@@ -125,9 +125,10 @@ ordering constraints are deferrable so swapped values don't conflict mid-stateme
 Lifting only. No social feeds, sharing, followers, or cardio/run/step tracking.
 Prefer fewer, polished features over breadth.
 
-## Current Status (Nov 30, 2026)
+## Current Status (Dec 3, 2026)
 
-`main` has auth + split builder (merged Nov 11). Live DB is fully migrated and seeded.
+`main` has auth + split builder (merged Nov 11). Live DB is fully migrated and seeded
+(incl. `20261203_user_profile_trigger.sql`, which the live DB had been missing).
 
 Branch `feature/logger-history-progress` (pushed, PR pending review):
 - Workout logger: start from a split day or empty; add/edit/delete sets (weight, reps,
@@ -138,12 +139,14 @@ Branch `feature/logger-history-progress` (pushed, PR pending review):
 - lb/kg setting in a Settings tab; weights stored in lb.
 - Exercise progress screen: stat tiles, e1RM line chart, best set per day.
 - Verified: typecheck, 94 Jest tests, Android bundle (`npx expo export`).
-  **Nothing on this branch has been tested on a device yet** (no phone available).
+  Tested on an Android phone in Expo Go (Dec 3); demo screenshots taken.
 
 Next:
-- On-device test (split builder + everything above), fix bugs, merge.
+- Merge the PR.
 - Sprint 4 polish: empty/loading/error states, demo data, README screenshots.
 - Optional / likely cut: wger import.
+- Expo Go on campus Wi-Fi: LAN mode is blocked; use a phone hotspot or
+  `npx expo login` + `npx expo start --tunnel`.
 - Known nit: `npx expo install --check` wants `jest-expo` ~58.0.16.
 
 ## Before Final Submission
